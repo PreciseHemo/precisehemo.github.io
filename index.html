@@ -1,0 +1,1247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>PreciseHemo | Precision Dosing in Hemostasis</title>
+  <meta name="description" content="Pharmacokinetic decision-support tools for personalized medicine in hemostasis. Clinically validated Bayesian modeling.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    :root {
+      --bg-primary: #0a1520;
+      --bg-secondary: #0d1a28;
+      --bg-card: #111f2e;
+      --text-primary: #e8f0f5;
+      --text-secondary: #8ba3b8;
+      --text-muted: #5a7a8f;
+      --border: #1a3a4a;
+      --accent-teal: #00D4AA;
+      --accent-pink: #FF6B9D;
+    }
+    
+    html {
+      scroll-behavior: smooth;
+    }
+    
+    body {
+      font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, sans-serif;
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      line-height: 1.6;
+      overflow-x: hidden;
+    }
+    
+    /* Background Effects */
+    .bg-grid {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background-image: 
+        linear-gradient(var(--border) 1px, transparent 1px),
+        linear-gradient(90deg, var(--border) 1px, transparent 1px);
+      background-size: 60px 60px;
+      opacity: 0.3;
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    .bg-gradient {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 100vh;
+      background: 
+        radial-gradient(ellipse 80% 50% at 50% -20%, rgba(0, 212, 170, 0.15) 0%, transparent 50%),
+        radial-gradient(ellipse 60% 40% at 80% 60%, rgba(255, 107, 157, 0.08) 0%, transparent 50%);
+      pointer-events: none;
+      z-index: 0;
+    }
+    
+    /* Navigation */
+    nav {
+      position: fixed;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
+      padding: 1.25rem 3rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: linear-gradient(to bottom, var(--bg-primary) 0%, transparent 100%);
+      transition: all 0.3s ease;
+    }
+    
+    nav.scrolled {
+      background: rgba(10, 21, 32, 0.95);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .logo {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      text-decoration: none;
+      color: var(--text-primary);
+    }
+    
+    .logo-icon {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, var(--accent-teal), var(--accent-pink));
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .logo-icon::before {
+      content: '';
+      position: absolute;
+      inset: 2px;
+      background: var(--bg-primary);
+      border-radius: 8px;
+    }
+    
+    .logo-icon svg {
+      position: relative;
+      z-index: 1;
+      width: 22px;
+      height: 22px;
+    }
+    
+    .logo-text {
+      font-size: 1.35rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+    }
+    
+    .logo-text span {
+      background: linear-gradient(135deg, var(--accent-teal), var(--accent-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .nav-links {
+      display: flex;
+      gap: 2.5rem;
+      list-style: none;
+    }
+    
+    .nav-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.95rem;
+      font-weight: 400;
+      transition: color 0.2s ease;
+      position: relative;
+    }
+    
+    .nav-links a::after {
+      content: '';
+      position: absolute;
+      bottom: -4px;
+      left: 0;
+      width: 0;
+      height: 1px;
+      background: var(--accent-teal);
+      transition: width 0.2s ease;
+    }
+    
+    .nav-links a:hover {
+      color: var(--text-primary);
+    }
+    
+    .nav-links a:hover::after {
+      width: 100%;
+    }
+    
+    /* Hero Section */
+    .hero {
+      position: relative;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      padding: 8rem 2rem 4rem;
+      text-align: center;
+      z-index: 1;
+    }
+    
+    .hero-content {
+      max-width: 900px;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeUp 0.8s cubic-bezier(0.16, 1, 0.3, 1) 0.2s forwards;
+    }
+    
+    @keyframes fadeUp {
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    
+    .hero-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(0, 212, 170, 0.1);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      border-radius: 50px;
+      font-size: 0.85rem;
+      color: var(--accent-teal);
+      margin-bottom: 2rem;
+      font-family: 'JetBrains Mono', monospace;
+    }
+    
+    .hero-badge::before {
+      content: '';
+      width: 6px;
+      height: 6px;
+      background: var(--accent-teal);
+      border-radius: 50%;
+      animation: pulse 2s infinite;
+    }
+    
+    @keyframes pulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.5; transform: scale(1.5); }
+    }
+    
+    h1 {
+      font-size: clamp(3rem, 8vw, 5rem);
+      font-weight: 600;
+      line-height: 1.1;
+      letter-spacing: -0.03em;
+      margin-bottom: 1.5rem;
+    }
+    
+    h1 span {
+      display: block;
+      background: linear-gradient(135deg, var(--accent-teal) 0%, var(--accent-pink) 100%);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+    }
+    
+    .hero-subtitle {
+      font-size: 1.25rem;
+      color: var(--text-secondary);
+      max-width: 600px;
+      margin: 0 auto 3rem;
+      line-height: 1.7;
+    }
+    
+    .hero-curve {
+      width: 100%;
+      max-width: 600px;
+      margin: 0 auto;
+      opacity: 0.9;
+    }
+    
+    .pk-curve {
+      width: 100%;
+      height: auto;
+    }
+    
+    .scroll-indicator {
+      position: absolute;
+      bottom: 2rem;
+      left: 50%;
+      transform: translateX(-50%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+      color: var(--text-muted);
+      font-size: 0.8rem;
+      animation: float 2s ease-in-out infinite;
+    }
+    
+    @keyframes float {
+      0%, 100% { transform: translateX(-50%) translateY(0); }
+      50% { transform: translateX(-50%) translateY(8px); }
+    }
+    
+    /* Sections */
+    .section {
+      position: relative;
+      padding: 6rem 2rem;
+      z-index: 1;
+    }
+    
+    .section-header {
+      text-align: center;
+      margin-bottom: 4rem;
+    }
+    
+    .section-label {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.8rem;
+      color: var(--accent-teal);
+      text-transform: uppercase;
+      letter-spacing: 0.15em;
+      margin-bottom: 1rem;
+    }
+    
+    .section-title {
+      font-size: clamp(2rem, 4vw, 2.75rem);
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      margin-bottom: 1rem;
+    }
+    
+    .section-subtitle {
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      max-width: 500px;
+      margin: 0 auto;
+    }
+    
+    /* Applications Grid */
+    .apps-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(400px, 1fr));
+      gap: 2rem;
+      max-width: 1100px;
+      margin: 0 auto;
+    }
+    
+    .app-card {
+      position: relative;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2rem;
+      opacity: 0;
+      transform: translateY(30px);
+      animation: fadeUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      overflow: hidden;
+      transition: all 0.3s ease;
+    }
+    
+    .app-card:nth-child(1) { animation-delay: 0.4s; }
+    .app-card:nth-child(2) { animation-delay: 0.6s; }
+    
+    .app-card:hover {
+      border-color: var(--accent-color);
+      transform: translateY(-4px);
+    }
+    
+    .app-card.teal { --accent-color: var(--accent-teal); }
+    .app-card.pink { --accent-color: var(--accent-pink); }
+    
+    .card-glow {
+      position: absolute;
+      top: -50%;
+      left: -50%;
+      width: 200%;
+      height: 200%;
+      opacity: 0;
+      transition: opacity 0.4s ease;
+      pointer-events: none;
+    }
+    
+    .app-card.teal .card-glow {
+      background: radial-gradient(ellipse at center, rgba(0, 212, 170, 0.15) 0%, transparent 70%);
+    }
+    
+    .app-card.pink .card-glow {
+      background: radial-gradient(ellipse at center, rgba(255, 107, 157, 0.15) 0%, transparent 70%);
+    }
+    
+    .app-card:hover .card-glow {
+      opacity: 1;
+    }
+    
+    .card-header {
+      display: flex;
+      align-items: flex-start;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .card-icon {
+      width: 52px;
+      height: 52px;
+      border-radius: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    
+    .app-card.teal .card-icon {
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.3), rgba(0, 212, 170, 0.1));
+      border: 1px solid rgba(0, 212, 170, 0.4);
+    }
+    
+    .app-card.pink .card-icon {
+      background: linear-gradient(135deg, rgba(255, 107, 157, 0.3), rgba(255, 107, 157, 0.1));
+      border: 1px solid rgba(255, 107, 157, 0.4);
+    }
+    
+    .card-icon svg {
+      width: 26px;
+      height: 26px;
+    }
+    
+    .app-card.teal .card-icon svg { stroke: var(--accent-teal); }
+    .app-card.pink .card-icon svg { stroke: var(--accent-pink); }
+    
+    .card-titles h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-bottom: 0.25rem;
+    }
+    
+    .subtitle {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+    }
+    
+    .card-description {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.7;
+      margin-bottom: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .card-features {
+      list-style: none;
+      margin-bottom: 1.5rem;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .card-features li {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      padding: 0.4rem 0;
+    }
+    
+    .feature-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    
+    .app-card.teal .feature-dot { background: var(--accent-teal); }
+    .app-card.pink .feature-dot { background: var(--accent-pink); }
+    
+    .card-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.85rem 1.5rem;
+      background: transparent;
+      border-radius: 10px;
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 500;
+      transition: all 0.2s ease;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .app-card.teal .card-button {
+      border: 1px solid var(--accent-teal);
+      color: var(--accent-teal);
+    }
+    
+    .app-card.pink .card-button {
+      border: 1px solid var(--accent-pink);
+      color: var(--accent-pink);
+    }
+    
+    .card-button svg {
+      width: 18px;
+      height: 18px;
+      transition: transform 0.2s ease;
+    }
+    
+    .app-card.teal .card-button:hover {
+      background: var(--accent-teal);
+      color: var(--bg-primary);
+    }
+    
+    .app-card.pink .card-button:hover {
+      background: var(--accent-pink);
+      color: var(--bg-primary);
+    }
+    
+    .card-button:hover svg {
+      transform: translateX(3px);
+    }
+    
+    .card-curve {
+      position: absolute;
+      bottom: 0;
+      right: 0;
+      width: 70%;
+      opacity: 0.4;
+      pointer-events: none;
+      transform: translateY(20%);
+    }
+    
+    /* Methodology Section */
+    .methodology {
+      background: var(--bg-secondary);
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+    }
+    
+    .method-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 2rem;
+      max-width: 1000px;
+      margin: 0 auto;
+    }
+    
+    .method-item {
+      text-align: center;
+      padding: 2rem 1.5rem;
+    }
+    
+    .method-number {
+      font-family: 'JetBrains Mono', monospace;
+      font-size: 3rem;
+      font-weight: 500;
+      background: linear-gradient(135deg, var(--accent-teal), var(--accent-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      background-clip: text;
+      margin-bottom: 1rem;
+    }
+    
+    .method-title {
+      font-size: 1.1rem;
+      font-weight: 500;
+      margin-bottom: 0.75rem;
+    }
+    
+    .method-desc {
+      color: var(--text-secondary);
+      font-size: 0.9rem;
+      line-height: 1.6;
+    }
+    
+    /* About Section */
+    .about-content {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 4rem;
+      max-width: 1000px;
+      margin: 0 auto;
+      align-items: center;
+    }
+    
+    /* Profile Section */
+    .profile-section {
+      max-width: 800px;
+      margin: 0 auto 4rem;
+    }
+    
+    .profile-card {
+      display: flex;
+      gap: 2rem;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 2.5rem;
+      position: relative;
+      overflow: hidden;
+    }
+    
+    .profile-card::before {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: linear-gradient(90deg, var(--accent-teal), var(--accent-pink));
+    }
+    
+    .profile-avatar {
+      flex-shrink: 0;
+    }
+    
+    .avatar-image {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      object-fit: cover;
+      border: 1px solid var(--border);
+    }
+    
+    .avatar-placeholder {
+      width: 120px;
+      height: 120px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, rgba(0, 212, 170, 0.2), rgba(255, 107, 157, 0.2));
+      border: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    
+    .avatar-placeholder svg {
+      width: 48px;
+      height: 48px;
+      color: var(--text-muted);
+    }
+    
+    .profile-info h3 {
+      font-size: 1.5rem;
+      font-weight: 600;
+      margin-bottom: 0.25rem;
+      letter-spacing: -0.01em;
+    }
+    
+    .profile-title {
+      color: var(--accent-teal);
+      font-size: 1rem;
+      font-weight: 500;
+      margin-bottom: 0.25rem;
+    }
+    
+    .profile-affiliation {
+      color: var(--text-muted);
+      font-size: 0.9rem;
+      margin-bottom: 1rem;
+    }
+    
+    .profile-bio {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      line-height: 1.7;
+      margin-bottom: 1.25rem;
+    }
+    
+    .profile-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+    }
+    
+    .profile-link {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.5rem 1rem;
+      background: rgba(0, 212, 170, 0.1);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      border-radius: 8px;
+      color: var(--accent-teal);
+      text-decoration: none;
+      font-size: 0.85rem;
+      transition: all 0.2s ease;
+    }
+    
+    .profile-link:hover {
+      background: rgba(0, 212, 170, 0.2);
+      border-color: rgba(0, 212, 170, 0.4);
+    }
+    
+    .profile-link svg {
+      width: 16px;
+      height: 16px;
+    }
+    
+    .about-text h3 {
+      font-size: 1.75rem;
+      margin-bottom: 1.5rem;
+      letter-spacing: -0.01em;
+    }
+    
+    .about-text p {
+      color: var(--text-secondary);
+      margin-bottom: 1rem;
+      line-height: 1.8;
+    }
+    
+    .credentials {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.75rem;
+      margin-top: 1.5rem;
+    }
+    
+    .credential-tag {
+      padding: 0.5rem 1rem;
+      background: rgba(0, 212, 170, 0.1);
+      border: 1px solid rgba(0, 212, 170, 0.2);
+      border-radius: 8px;
+      font-size: 0.85rem;
+      color: var(--accent-teal);
+    }
+    
+    .about-visual {
+      position: relative;
+      height: 300px;
+      background: var(--bg-card);
+      border-radius: 20px;
+      border: 1px solid var(--border);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 2rem;
+    }
+    
+    .about-visual::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background: 
+        radial-gradient(ellipse at 30% 20%, rgba(0, 212, 170, 0.1) 0%, transparent 50%),
+        radial-gradient(ellipse at 70% 80%, rgba(255, 107, 157, 0.1) 0%, transparent 50%);
+    }
+    
+    /* Footer */
+    footer {
+      padding: 4rem 2rem 2rem;
+      border-top: 1px solid var(--border);
+      text-align: center;
+      position: relative;
+      z-index: 1;
+    }
+    
+    .footer-logo {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.75rem;
+      margin-bottom: 1.5rem;
+    }
+    
+    .footer-logo .logo-icon {
+      width: 32px;
+      height: 32px;
+    }
+    
+    .footer-logo .logo-icon svg {
+      width: 18px;
+      height: 18px;
+    }
+    
+    .footer-logo .logo-text {
+      font-size: 1.1rem;
+    }
+    
+    .footer-links {
+      display: flex;
+      justify-content: center;
+      gap: 2rem;
+      margin-bottom: 2rem;
+    }
+    
+    .footer-links a {
+      color: var(--text-secondary);
+      text-decoration: none;
+      font-size: 0.9rem;
+      transition: color 0.2s ease;
+    }
+    
+    .footer-links a:hover {
+      color: var(--accent-teal);
+    }
+    
+    .footer-copy {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+    }
+    
+    .footer-copy span {
+      color: var(--text-secondary);
+    }
+    
+    /* Responsive */
+    @media (max-width: 900px) {
+      nav {
+        padding: 1rem 1.5rem;
+      }
+      
+      .nav-links {
+        display: none;
+      }
+      
+      .apps-grid {
+        grid-template-columns: 1fr;
+        padding: 0 1rem;
+      }
+      
+      .method-grid {
+        grid-template-columns: 1fr;
+        gap: 1rem;
+      }
+      
+      .about-content {
+        grid-template-columns: 1fr;
+        gap: 2rem;
+      }
+      
+      .about-visual {
+        order: -1;
+        height: 200px;
+      }
+      
+      .profile-card {
+        flex-direction: column;
+        text-align: center;
+        padding: 2rem 1.5rem;
+      }
+      
+      .profile-avatar {
+        margin: 0 auto;
+      }
+      
+      .profile-links {
+        justify-content: center;
+      }
+    }
+    
+    /* PK Curve animation keyframes */
+    @keyframes drawCurve {
+      to {
+        stroke-dashoffset: 0;
+      }
+    }
+    
+    .pk-path {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawCurve 2s ease-out forwards;
+    }
+    
+    .pk-path-delayed {
+      animation-delay: 0.3s;
+    }
+    
+    @keyframes pointPulse {
+      0%, 100% { r: 4; opacity: 1; }
+      50% { r: 7; opacity: 0.7; }
+    }
+    
+    .pk-point {
+      animation: pointPulse 1.5s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-gradient"></div>
+  
+  <nav id="navbar">
+    <a href="#" class="logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#logoGrad)" stroke-width="2">
+          <defs>
+            <linearGradient id="logoGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+              <stop offset="0%" stop-color="#00D4AA" />
+              <stop offset="100%" stop-color="#FF6B9D" />
+            </linearGradient>
+          </defs>
+          <path d="M3 12h4l3-9 4 18 3-9h4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <div class="logo-text">Precise<span>Hemo</span></div>
+    </a>
+    
+    <ul class="nav-links">
+      <li><a href="#applications">Applications</a></li>
+      <li><a href="#methodology">Methodology</a></li>
+      <li><a href="#about">About</a></li>
+      <li><a href="#contact">Contact</a></li>
+    </ul>
+  </nav>
+  
+  <section class="hero">
+    <div class="hero-content">
+      <div class="hero-badge">Precision Pharmacokinetics</div>
+      <h1>
+        Dose Optimization
+        <span>in Hemostasis</span>
+      </h1>
+      <p class="hero-subtitle">
+        Pharmacokinetic decision-support tools for personalized medicine. 
+        Clinically validated Bayesian modeling.
+      </p>
+      <div class="hero-curve">
+        <svg viewBox="0 0 500 200" class="pk-curve">
+          <defs>
+            <linearGradient id="curveGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00D4AA" stop-opacity="1" />
+              <stop offset="100%" stop-color="#00D4AA" stop-opacity="0.3" />
+            </linearGradient>
+            <filter id="glow">
+              <feGaussianBlur stdDeviation="3" result="coloredBlur"/>
+              <feMerge>
+                <feMergeNode in="coloredBlur"/>
+                <feMergeNode in="SourceGraphic"/>
+              </feMerge>
+            </filter>
+          </defs>
+          
+          <!-- Grid lines -->
+          <line x1="0" y1="0" x2="500" y2="0" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="45" x2="500" y2="45" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="90" x2="500" y2="90" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="135" x2="500" y2="135" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="180" x2="500" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          
+          <line x1="0" y1="0" x2="0" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="100" y1="0" x2="100" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="200" y1="0" x2="200" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="300" y1="0" x2="300" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="400" y1="0" x2="400" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="500" y1="0" x2="500" y2="180" stroke="#1a3a4a" stroke-width="0.5" />
+          
+          <!-- Therapeutic window -->
+          <rect x="0" y="60" width="500" height="60" fill="#00D4AA" opacity="0.08" />
+          <line x1="0" y1="60" x2="500" y2="60" stroke="#00D4AA" stroke-width="1" stroke-dasharray="4 4" opacity="0.4" />
+          <line x1="0" y1="120" x2="500" y2="120" stroke="#00D4AA" stroke-width="1" stroke-dasharray="4 4" opacity="0.4" />
+          
+          <!-- Two-compartment PK model curve -->
+          <path class="pk-path" d="M 0 0 L 5 4.4 L 10 13.0 L 15 23.9 L 20 35.5 L 25 47.1 L 30 58.2 L 35 68.6 L 40 78.2 L 45 86.9 L 50 94.8 L 55 101.9 L 60 108.2 L 65 113.8 L 70 118.7 L 75 123.1 L 80 127.0 L 85 130.3 L 90 133.3 L 95 135.9 L 100 138.2 L 110 142.0 L 120 145.0 L 130 147.3 L 140 149.1 L 150 150.6 L 160 151.8 L 170 152.8 L 180 153.6 L 190 154.3 L 200 154.8 L 220 155.7 L 240 156.3 L 260 156.8 L 280 157.2 L 300 157.5 L 350 158.1 L 400 158.4 L 450 158.7 L 500 158.8"
+            fill="none"
+            stroke="url(#curveGradient)"
+            stroke-width="3"
+            stroke-linecap="round"
+            filter="url(#glow)"
+          />
+          
+          <!-- Animated point -->
+          <circle class="pk-point" cx="100" cy="138.2" r="5" fill="#00D4AA" filter="url(#glow)" />
+        </svg>
+      </div>
+    </div>
+    
+    <div class="scroll-indicator">
+      <span>Explore</span>
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M12 5v14M5 12l7 7 7-7" stroke-linecap="round" stroke-linejoin="round" />
+      </svg>
+    </div>
+  </section>
+  
+  <section id="applications" class="section">
+    <div class="section-header">
+      <div class="section-label">Applications</div>
+      <h2 class="section-title">Our Precision Tools</h2>
+      <p class="section-subtitle">
+        Two dedicated applications for therapeutic optimization in hemostasis
+      </p>
+    </div>
+    
+    <div class="apps-grid">
+      <!-- Hemoptidose Card -->
+      <div class="app-card teal">
+        <div class="card-glow"></div>
+        
+        <div class="card-header">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+              <path d="M3 12h4l3-9 4 18 3-9h4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="card-titles">
+            <h3>Hemoptidose</h3>
+            <span class="subtitle">Factor IX • Surgery</span>
+          </div>
+        </div>
+        
+        <p class="card-description">
+          Factor IX dose optimization in surgical settings. Bayesian pharmacokinetic modeling for personalized hemostatic coverage.
+        </p>
+        
+        <ul class="card-features">
+          <li><span class="feature-dot"></span>Validated population PK model</li>
+          <li><span class="feature-dot"></span>Individual Bayesian estimation</li>
+          <li><span class="feature-dot"></span>Dosing regimen simulation</li>
+          <li><span class="feature-dot"></span>Perioperative optimization</li>
+        </ul>
+        
+        <a href="https://ecampsis.shinyapps.io/hemoptidose/" target="_blank" rel="noopener noreferrer" class="card-button">
+          <span>Access Application</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        
+        <div class="card-curve">
+          <svg viewBox="0 0 500 200" class="pk-curve">
+            <defs>
+              <linearGradient id="curveGradientTeal" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#00D4AA" stop-opacity="1" />
+                <stop offset="100%" stop-color="#00D4AA" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+            <path class="pk-path pk-path-delayed" d="M 0 0 L 5 4.4 L 10 13.0 L 15 23.9 L 20 35.5 L 25 47.1 L 30 58.2 L 35 68.6 L 40 78.2 L 45 86.9 L 50 94.8 L 55 101.9 L 60 108.2 L 65 113.8 L 70 118.7 L 75 123.1 L 80 127.0 L 85 130.3 L 90 133.3 L 95 135.9 L 100 138.2 L 110 142.0 L 120 145.0 L 130 147.3 L 140 149.1 L 150 150.6 L 160 151.8 L 170 152.8 L 180 153.6 L 190 154.3 L 200 154.8 L 220 155.7 L 240 156.3 L 260 156.8 L 280 157.2 L 300 157.5 L 350 158.1 L 400 158.4 L 450 158.7 L 500 158.8"
+              fill="none"
+              stroke="url(#curveGradientTeal)"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+      </div>
+      
+      <!-- Bleedrisk Card -->
+      <div class="app-card pink">
+        <div class="card-glow"></div>
+        
+        <div class="card-header">
+          <div class="card-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke-width="1.5">
+              <path d="M3 12h4l3-9 4 18 3-9h4" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="card-titles">
+            <h3>Bleedrisk</h3>
+            <span class="subtitle">Apixaban • Decay Time</span>
+          </div>
+        </div>
+        
+        <p class="card-description">
+          Apixaban decay time estimation for bleeding risk management. Decision support for invasive procedures.
+        </p>
+        
+        <ul class="card-features">
+          <li><span class="feature-dot"></span>Apixaban PK model</li>
+          <li><span class="feature-dot"></span>Wash-out time prediction</li>
+          <li><span class="feature-dot"></span>Renal function integration</li>
+          <li><span class="feature-dot"></span>Personalized safety thresholds</li>
+        </ul>
+        
+        <a href="https://your-app.shinyapps.io/bleedrisk" target="_blank" rel="noopener noreferrer" class="card-button">
+          <span>Access Application</span>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M5 12h14M12 5l7 7-7 7" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </a>
+        
+        <div class="card-curve">
+          <svg viewBox="0 0 500 200" class="pk-curve">
+            <defs>
+              <linearGradient id="curveGradientPink" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stop-color="#FF6B9D" stop-opacity="1" />
+                <stop offset="100%" stop-color="#FF6B9D" stop-opacity="0.2" />
+              </linearGradient>
+            </defs>
+            <path class="pk-path pk-path-delayed" d="M 0 0 L 5 4.4 L 10 13.0 L 15 23.9 L 20 35.5 L 25 47.1 L 30 58.2 L 35 68.6 L 40 78.2 L 45 86.9 L 50 94.8 L 55 101.9 L 60 108.2 L 65 113.8 L 70 118.7 L 75 123.1 L 80 127.0 L 85 130.3 L 90 133.3 L 95 135.9 L 100 138.2 L 110 142.0 L 120 145.0 L 130 147.3 L 140 149.1 L 150 150.6 L 160 151.8 L 170 152.8 L 180 153.6 L 190 154.3 L 200 154.8 L 220 155.7 L 240 156.3 L 260 156.8 L 280 157.2 L 300 157.5 L 350 158.1 L 400 158.4 L 450 158.7 L 500 158.8"
+              fill="none"
+              stroke="url(#curveGradientPink)"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </div>
+      </div>
+    </div>
+  </section>
+  
+  <section id="methodology" class="section methodology">
+    <div class="section-header">
+      <div class="section-label">Methodology</div>
+      <h2 class="section-title">Rigorous Scientific Approach</h2>
+    </div>
+    
+    <div class="method-grid">
+      <div class="method-item">
+        <div class="method-number">01</div>
+        <h3 class="method-title">Validated Models</h3>
+        <p class="method-desc">
+          Population pharmacokinetic models from peer-reviewed literature, validated on French cohorts
+        </p>
+      </div>
+      <div class="method-item">
+        <div class="method-number">02</div>
+        <h3 class="method-title">Bayesian Estimation</h3>
+        <p class="method-desc">
+          Individual PK parameter estimation using maximum a posteriori from limited sampling
+        </p>
+      </div>
+      <div class="method-item">
+        <div class="method-number">03</div>
+        <h3 class="method-title">Transparency</h3>
+        <p class="method-desc">
+          Documented source code, accessible references, published methodology
+        </p>
+      </div>
+    </div>
+  </section>
+  
+  <section id="about" class="section">
+    <div class="section-header">
+      <div class="section-label">About</div>
+      <h2 class="section-title">Clinical & Scientific Expertise</h2>
+    </div>
+    
+    <!-- Team/Profile Section -->
+    <div class="profile-section">
+      <div class="profile-card">
+        <div class="profile-avatar">
+          <img src="xavier-delavenne.jpg" alt="Pr Xavier Delavenne" class="avatar-image">
+        </div>
+        <div class="profile-info">
+          <h3>Pr Xavier Delavenne</h3>
+          <p class="profile-title">Professor of Pharmacology & Toxicology</p>
+          <p class="profile-affiliation">Saint-Étienne University Hospital (CHU) · Jean Monnet University</p>
+          <p class="profile-bio">
+            Physician-scientist combining clinical practice in therapeutic drug monitoring 
+            with research in pharmacokinetic modeling. Expertise spans hemostasis pharmacology, 
+            population PK/PD approaches, and development of Bayesian decision-support tools 
+            for personalized medicine. Member of the SAINBIOSE research unit (INSERM U1059).
+          </p>
+          <div class="profile-links">
+            <a href="https://orcid.org/0000-0001-7134-0713" target="_blank" rel="noopener noreferrer" class="profile-link">
+              <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18">
+                <path d="M12 0C5.372 0 0 5.372 0 12s5.372 12 12 12 12-5.372 12-12S18.628 0 12 0zM7.369 4.378c.525 0 .947.431.947.947s-.422.947-.947.947a.95.95 0 0 1-.947-.947c0-.525.422-.947.947-.947zm-.722 3.038h1.444v10.041H6.647V7.416zm3.562 0h3.9c3.712 0 5.344 2.653 5.344 5.025 0 2.578-2.016 5.025-5.325 5.025h-3.919V7.416zm1.444 1.303v7.444h2.297c3.272 0 4.022-2.484 4.022-3.722 0-1.209-.619-3.722-3.816-3.722h-2.503z"/>
+              </svg>
+              <span>ORCID</span>
+            </a>
+            <a href="https://pubmed.ncbi.nlm.nih.gov/?term=Delavenne+X" target="_blank" rel="noopener noreferrer" class="profile-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Publications</span>
+            </a>
+            <a href="mailto:xavier.delavenne@chu-st-etienne.fr" class="profile-link">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              <span>Contact</span>
+            </a>
+          </div>
+        </div>
+      </div>
+    </div>
+    
+    <div class="about-content">
+      <div class="about-text">
+        <h3>An Approach Rooted in Clinical Practice</h3>
+        <p>
+          PreciseHemo is developed within the Department of Pharmacology and Toxicology 
+          at Saint-Étienne University Hospital, combining expertise in pharmacokinetic 
+          modeling with daily clinical practice.
+        </p>
+        <p>
+          Our tools are designed to meet real clinician needs, 
+          with rigorous validation and complete methodological transparency.
+        </p>
+        <div class="credentials">
+          <span class="credential-tag">Saint-Étienne University Hospital</span>
+          <span class="credential-tag">Clinical Pharmacology</span>
+          <span class="credential-tag">PK/PD Modeling</span>
+          <span class="credential-tag">Translational Research</span>
+        </div>
+      </div>
+      <div class="about-visual">
+        <svg viewBox="0 0 500 200" class="pk-curve" style="width: 100%; opacity: 0.8;">
+          <defs>
+            <linearGradient id="curveGradientAbout" x1="0%" y1="0%" x2="100%" y2="0%">
+              <stop offset="0%" stop-color="#00D4AA" stop-opacity="1" />
+              <stop offset="100%" stop-color="#FF6B9D" stop-opacity="0.5" />
+            </linearGradient>
+          </defs>
+          
+          <line x1="0" y1="45" x2="500" y2="45" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="90" x2="500" y2="90" stroke="#1a3a4a" stroke-width="0.5" />
+          <line x1="0" y1="135" x2="500" y2="135" stroke="#1a3a4a" stroke-width="0.5" />
+          
+          <rect x="0" y="60" width="500" height="60" fill="#00D4AA" opacity="0.05" />
+          
+          <path d="M 0 0 L 5 4.4 L 10 13.0 L 15 23.9 L 20 35.5 L 25 47.1 L 30 58.2 L 35 68.6 L 40 78.2 L 45 86.9 L 50 94.8 L 55 101.9 L 60 108.2 L 65 113.8 L 70 118.7 L 75 123.1 L 80 127.0 L 85 130.3 L 90 133.3 L 95 135.9 L 100 138.2 L 110 142.0 L 120 145.0 L 130 147.3 L 140 149.1 L 150 150.6 L 160 151.8 L 170 152.8 L 180 153.6 L 190 154.3 L 200 154.8 L 220 155.7 L 240 156.3 L 260 156.8 L 280 157.2 L 300 157.5 L 350 158.1 L 400 158.4 L 450 158.7 L 500 158.8"
+            fill="none"
+            stroke="url(#curveGradientAbout)"
+            stroke-width="2.5"
+            stroke-linecap="round"
+            filter="url(#glow)"
+          />
+        </svg>
+      </div>
+    </div>
+  </section>
+  
+  <footer id="contact">
+    <div class="footer-logo">
+      <div class="logo-icon">
+        <svg viewBox="0 0 24 24" fill="none" stroke="url(#logoGrad)" stroke-width="2">
+          <path d="M3 12h4l3-9 4 18 3-9h4" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </div>
+      <span class="logo-text">Precise<span>Hemo</span></span>
+    </div>
+    
+    <div class="footer-links">
+      <a href="mailto:contact@precisehemo.fr">Contact</a>
+      <a href="#">Publications</a>
+      <a href="#">Legal Notice</a>
+    </div>
+    
+    <p class="footer-copy">
+      © 2025 PreciseHemo · <span>Saint-Étienne University Hospital</span> · Department of Pharmacology and Toxicology
+    </p>
+  </footer>
+  
+  <script>
+    // Navbar scroll effect
+    const navbar = document.getElementById('navbar');
+    window.addEventListener('scroll', () => {
+      if (window.scrollY > 50) {
+        navbar.classList.add('scrolled');
+      } else {
+        navbar.classList.remove('scrolled');
+      }
+    });
+    
+    // Smooth scroll for anchor links
+    document.querySelectorAll('a[href^="#"]').forEach(anchor => {
+      anchor.addEventListener('click', function (e) {
+        e.preventDefault();
+        const target = document.querySelector(this.getAttribute('href'));
+        if (target) {
+          target.scrollIntoView({
+            behavior: 'smooth',
+            block: 'start'
+          });
+        }
+      });
+    });
+  </script>
+</body>
+</html>
